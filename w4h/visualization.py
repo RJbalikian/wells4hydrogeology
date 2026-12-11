@@ -186,7 +186,7 @@ def plot_cross_section(dataset, profile=None, profile_direction=None,
             # For each segment...
             segmentLineString = shapely.LineString([prevVertex, vertex])
 
-            if profile_direction[0][0] == 'W' or profile_direction[0][0] == 'S':
+            if profile_direction[p_i][0] == 'E' or profile_direction[p_i][0] == 'S':
                 # Get x and Y coordinates
                 segXCoords = dataset.sel(x=slice(vertex[0], prevVertex[0])).coords['x'].values
                 segYCoords = dataset.sel(y=slice(vertex[1], prevVertex[1])).coords['y'].values
