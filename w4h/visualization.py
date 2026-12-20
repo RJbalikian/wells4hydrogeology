@@ -68,6 +68,17 @@ def plot_cross_section(dataset, profile=None, profile_direction=None,
         Matplotlib.Figure instance is returned, unles return_profile_dicts is True.
         If return_profile_dicts=True, then a list of dicts with information about the profiles is returned.
     """
+
+    # Sometime, the user will pass points that are not included in the grid coordinates. This function finds the
+    # closest coordinates in the dataset to use for plotting.
+    def find_nearest_grid_coordinate(dataset, vertie, coord_ax):
+        # if the vertex already exists in the grid, do nothing
+        if dataset.coords[coord_ax].isin(vertie).any().values:
+            return vertie
+        # if not, find the nearest grid point
+        min_offset = np.min(np.abs(vertie - dataset.coords[coord_ax]))
+        idx = np.where(np.abs(vertie - dataset.coords[coord_ax]) == min_offset)[0]
+        return dataset.coords[coord_ax][idx].values.reshape(-1,)[0]
     
     # Get profile(s) into list format
     if profile is None:
@@ -163,16 +174,28 @@ def plot_cross_section(dataset, profile=None, profile_direction=None,
         for i, vertex in enumerate(p.coords):
             if i == 0:
                 continue
-            prevVertex = p.coords[i-1]
+            prevVertex = [c for c in p.coords[i-1]]
+            vertex = [c for c in vertex]
+
+            prevVertex[0] = find_nearest_grid_coordinate(dataset, prevVertex[0], 'x')
+            vertex[0] = find_nearest_grid_coordinate(dataset, vertex[0], 'x')
+            prevVertex[1] = find_nearest_grid_coordinate(dataset, prevVertex[1], 'y')
+            vertex[1] = find_nearest_grid_coordinate(dataset, vertex[1], 'y')
+
             # Create accompanying component lists
             # For each segment...
             segmentLineString = shapely.LineString([prevVertex, vertex])
-            
-            # Get x and Y coordinates
-            segXCoords = dataset.sel(x=slice(prevVertex[0], vertex[0])).coords['x'].values
-            segYCoords = dataset.sel(y=slice(prevVertex[1], vertex[1])).coords['y'].values
 
-            #print("SEG", i, segXCoords, segYCoords)
+            if profile_direction[p_i][0] == 'E' or profile_direction[p_i][0] == 'S':
+                # Get x and Y coordinates
+                segXCoords = dataset.sel(x=slice(vertex[0], prevVertex[0])).coords['x'].values
+                segYCoords = dataset.sel(y=slice(vertex[1], prevVertex[1])).coords['y'].values
+            else:
+                # Get x and Y coordinates
+                segXCoords = dataset.sel(x=slice(prevVertex[0], vertex[0])).coords['x'].values
+                segYCoords = dataset.sel(y=slice(prevVertex[1], vertex[1])).coords['y'].values
+
+            # print("SEG", i, segXCoords, segYCoords)
 
             # Get distance between each coordinate
             segXCoordsDists = np.diff(segXCoords)
