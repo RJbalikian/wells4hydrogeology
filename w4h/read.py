@@ -110,7 +110,7 @@ def define_dtypes(undefined_df, datatypes=None, verbose=False, log=False):
     undefined_df : pd.DataFrame
         Pandas dataframe with columns whose datatypes need to be (re)defined
     datatypes : dict, str, pathlib.PurePath() object, or None, default = None
-        Dictionary containing datatypes, to be used in pandas.DataFrame.astype() function. If None, will read from file indicated by dtype_file (which must be defined, along with dtype_dir), by default None
+        Dictionary containing datatypes, to be used in pandas.DataFrame.astype() function, or path to a file with this dictionary. Columns that are not in undefined_df are ignored. If None, datatypes are not changed, by default None
     log : bool, default = False
         Whether to log inputs and outputs to log file.
 
@@ -141,18 +141,13 @@ def define_dtypes(undefined_df, datatypes=None, verbose=False, log=False):
                 return dfout
 
             datatypes = read_dict(file=datatypes)
-            for key in datatypes.keys():
-                if key in dfout.columns:
-                    dfout[key] = dfout[key].astype(datatypes[key])
-
-        elif isinstance(datatypes, dict):
-            if verbose:
-                print('datatypes is None, not updating datatypes')
-            dfout = dfout.astype(datatypes)
-        else:
+        elif not isinstance(datatypes, dict):
             if verbose:
                 print('ERROR: datatypes must be either dict or a filepath, not {}'.format(type(datatypes)))
             return dfout
+
+        # Datatypes may be defined for columns that are not in this dataframe
+        dfout = dfout.astype({col: dtype for col, dtype in datatypes.items() if col in dfout.columns})
 
     return dfout
 
