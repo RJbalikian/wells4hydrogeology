@@ -139,7 +139,7 @@ def merge_metadata(data_df, header_df,
                     header_cols.append(c)
             header_cols.append('geometry')
         elif header_cols is None:
-            header_cols = header_df.columns
+            header_cols = header_df.columns.to_list()
         else:
             header_cols = header_cols
 

@@ -606,7 +606,9 @@ def read_raw_csv(data_filepath, metadata_filepath, data_cols=None, metadata_cols
     if verbose:
         verbose_print(read_raw_csv, locals())
     #Check if input data is already dataframe, otherwise, read it in as dataframe
-    if not isinstance(data_filepath, pd.DataFrame) or isinstance(data_filepath, gpd.GeoDataFrame):
+    if isinstance(data_filepath, pd.DataFrame):
+        downholeDataIN = data_filepath.copy()
+    else:
         downholeDataIN = pd.read_csv(data_filepath, sep=',', header='infer', encoding=encoding, **read_csv_kwargs)
 
     if data_cols is None:
@@ -619,10 +621,10 @@ def read_raw_csv(data_filepath, metadata_filepath, data_cols=None, metadata_cols
 
     if metadata_filepath is None:
         headerDataIN = None
-    elif not isinstance(metadata_filepath, pd.DataFrame) or isinstance(metadata_filepath, gpd.GeoDataFrame):
-        headerDataIN = pd.read_csv(metadata_filepath, sep=',', header='infer', encoding=encoding, **read_csv_kwargs)
+    elif isinstance(metadata_filepath, pd.DataFrame):
+        headerDataIN = metadata_filepath.copy()
     else:
-        headerDataIN = None
+        headerDataIN = pd.read_csv(metadata_filepath, sep=',', header='infer', encoding=encoding, **read_csv_kwargs)
 
     if metadata_cols is None and headerDataIN is not None:
         metadata_useCols = headerDataIN.columns
@@ -684,7 +686,8 @@ def read_xyz(xyzpath, datatypes=None, verbose=False, log=False):
     logger_function(log, locals(), inspect.currentframe().f_code.co_name)
     if verbose:
         verbose_print(read_xyz, locals())
-    if datatypes is None:
+    xyzDTypes = datatypes
+    if xyzDTypes is None:
         xyzDTypes = {'ID':np.uint32,'API_NUMBER':np.uint64,'LATITUDE':np.float64,'LONGITUDE':np.float64,'ELEV_FT':np.float64}
 
     xyzDataIN = pd.read_csv(xyzpath, sep=',', header='infer', dtype=xyzDTypes, index_col='ID')

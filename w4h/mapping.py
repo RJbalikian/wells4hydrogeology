@@ -118,6 +118,8 @@ def coords2geometry(df_no_geometry, xcol='LONGITUDE', ycol='LATITUDE', zcol='ELE
 
     if isinstance(df_no_geometry, gpd.GeoDataFrame):
         gdf = df_no_geometry
+        if gdf.crs is not None:
+            gdf = gdf.to_crs(output_crs)
     else:
         wktList = ['wkt', 'well known text', 'wellknowntext', 'well_known_text', 'w']
         coords_list = ['coords', 'coordinates', 'xycoords', 'xy', 'xyz', 'xyzcoords', 'xycoordinates', 'xyzcoordinates', 'c']
