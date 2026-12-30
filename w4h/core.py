@@ -163,6 +163,9 @@ def run(well_data,
         elif isinstance(metadata, pathlib.PurePath) or isinstance(metadata, str):
             _, metadataPath = w4h.file_setup(well_data=metadata, metadata=metadata, verbose=verbose, log=log, **file_setup_kwargs)
             well_dataPath = well_data
+        elif metadata is None:
+            well_dataPath = well_data
+            metadataPath = None
         else:
             print('ERROR: metadata must be a string filepath, a pathlib.Path object, or pandas.DataFrame')
     else:
@@ -202,6 +205,10 @@ def run(well_data,
     if metadata_IN is None:
         well_data_xyz = well_data_IN
     else:
+        # If the metadata has coordinates, use them instead of coordinates or geometry of the well data
+        if xcol in metadata_IN.columns and ycol in metadata_IN.columns:
+            well_data_IN = pd.DataFrame(well_data_IN).drop(columns=[xcol, ycol], errors='ignore')
+
         merge_metadata_kwargs = {k: v for k, v in locals()['kw_params'].items() if k in inspect.signature(w4h.merge_metadata).parameters.keys()}
         well_data_xyz = w4h.merge_metadata(data_df=well_data_IN, header_df=metadata_IN, data_cols=None, header_cols=None, auto_pick_cols=False, drop_duplicate_cols=True, log=False, **merge_metadata_kwargs)
 
@@ -708,13 +715,13 @@ def get_resources(resource_type='filepaths', scope='local', verbose=False):
                         else:
                             resources_dict['well_data'] = pd.read_csv(file)
             geometry = [Point(xy) for xy in zip(resources_dict['well_data']['LONGITUDE'], resources_dict['well_data']['LATITUDE'])]
-            resources_dict['well_data'] = gpd.GeoDataFrame(resources_dict['well_data'], geometry=geometry, crs='EPSG:5070')
+            resources_dict['well_data'] = gpd.GeoDataFrame(resources_dict['well_data'], geometry=geometry, crs='EPSG:4269')
             
         else:
             sacrs = 'EPSG:5070'
             df = pd.read_csv(resources_dict['well_data'])
             df['geometry'] = df['geometry'].apply(wkt.loads)
-            resources_dict['well_data'] = gpd.GeoDataFrame(df, geometry='geometry')
+            resources_dict['well_data'] = gpd.GeoDataFrame(df, geometry='geometry', crs='EPSG:4269')
 
 
         resources_dict['study_area'] = gpd.read_file(resources_dict['study_area'], geometry='geometry', crs=sacrs)
