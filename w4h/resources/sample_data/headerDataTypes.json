@@ -1,5 +1,5 @@
 {"ID":"uintc",
-    "API_NUMBER":"uintc",
+    "API_NUMBER":"uint64",
     "TDFORMATION":"str_",
     "PRODFORM":"str_",
     "TOTAL_DEPTH":"single",
